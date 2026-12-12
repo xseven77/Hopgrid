@@ -1,0 +1,418 @@
+import AppKit
+import Foundation
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem?
+    private var openMenuItem: NSMenuItem?
+    private var launcherMenuItem: NSMenuItem?
+    private var settingsMenuItem: NSMenuItem?
+    private var permissionTimer: Timer?
+
+    private let store = SwitcherStore()
+    private let launcherStore = LauncherStore()
+    private var panelController: SwitcherPanelController?
+    private var launcherPanelController: LauncherPanelController?
+    private var settingsController: SettingsWindowController?
+    private var onboardingController: OnboardingWindowController?
+    private var hotkeyManager: HotkeyManager?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        setupMainMenu()
+        AppSettings.shared.applyTheme()
+
+        let panelController = SwitcherPanelController(store: store)
+        self.panelController = panelController
+
+        let launcherPanelController = LauncherPanelController(store: launcherStore)
+        self.launcherPanelController = launcherPanelController
+
+        launcherStore.recentRunningAppsProvider = { [weak self] in
+            guard let self else { return [] }
+            let home = NSHomeDirectory()
+            return self.store.appGroups.compactMap { group -> LauncherResultItem? in
+                guard let path = group.runningApp.bundleURL?.path else { return nil }
+                let standardized = (path as NSString).standardizingPath
+                let parent = (standardized as NSString).deletingLastPathComponent.replacingOccurrences(of: home, with: "~")
+                return LauncherResultItem(
+                    id: "app::\(standardized)",
+                    title: group.name,
+                    subtitle: parent,
+                    badge: HopgridStrings.text("Applications"),
+                    shortcutHint: nil,
+                    icon: group.icon,
+                    kind: .application(path: standardized),
+                    score: 90
+                )
+            }
+        }
+        launcherStore.onOpenHopgridCommand = { [weak self] commandID in
+            switch commandID {
+            case "store":
+                self?.settingsController?.show(tab: .store)
+            default:
+                self?.settingsController?.show()
+            }
+        }
+        AppSettings.shared.onLauncherConfigChanged = { [weak self] in
+            self?.launcherStore.reloadIndexerConfiguration()
+        }
+
+        store.onVisibilityChanged = { [weak panelController] visible in
+            if visible {
+                panelController?.show()
+            } else {
+                panelController?.hide()
+            }
+        }
+
+        store.onPinnedChanged = { [weak panelController] pinned in
+            panelController?.setPinned(pinned)
+        }
+
+        store.onExtensionStripChanged = { [weak panelController] hasExtension in
+            panelController?.updateHeight(hasExtension: hasExtension)
+        }
+
+        store.onFocusPanel = { [weak panelController] in
+            panelController?.focusPanel()
+        }
+
+        store.onPreparePinnedOpenAtMouseZone = { [weak panelController] in
+            panelController?.syncPanelPositionToMouseZone()
+        }
+
+        store.onRepositionPinnedPanelIfPointerOutside = { [weak panelController] in
+            panelController?.repositionToMouseIfOutsidePanel() ?? false
+        }
+
+        AppSettings.shared.onPanelPositionChanged = { [weak panelController] position in
+            panelController?.updatePosition(position)
+        }
+
+        AppSettings.shared.onExcludedAppsChanged = { [weak self] in
+            self?.store.handleExcludedAppsChanged()
+        }
+
+        store.onOpenSettings = { [weak self] in
+            self?.openSettings()
+        }
+
+        self.onboardingController = OnboardingWindowController(
+            store: store,
+            onRefreshPermissions: { [weak self] in
+                self?.refreshPermissionStatus()
+            },
+            onResetPermissions: { [weak self] in
+                self?.resetPermissionsAndRelaunch()
+            },
+            onComplete: { [weak self] launchSwitcher in
+                self?.refreshPermissionStatus()
+                if launchSwitcher {
+                    self?.store.open(stepForward: false, interactiveTest: true, pinned: false)
+                }
+            }
+        )
+
+        self.settingsController = SettingsWindowController(
+            store: store,
+            launcherStore: launcherStore,
+            onRefreshPermissions: { [weak self] in
+                self?.refreshPermissionStatus()
+            },
+            onResetPermissions: { [weak self] in
+                self?.resetPermissionsAndRelaunch()
+            },
+            onTestSwitcher: { [weak self] in
+                self?.showSwitcherForTest()
+            },
+            onShowOnboarding: { [weak self] in
+                self?.onboardingController?.show()
+            }
+        )
+
+        setupStatusItem()
+        if let provider = HopgridApplication.provider {
+            provider.prepareForStartup { [weak self] in self?.finishStartup() }
+        } else {
+            finishStartup()
+        }
+
+        // Silent background check for newer GitHub Releases shortly after launch
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+            AppUpdateController.shared.checkForUpdates(silent: true)
+        }
+    }
+
+    private func finishStartup() {
+        setupHotkeyManager()
+
+        let needsOnboarding = !AppSettings.shared.hasCompletedOnboarding
+            || !PermissionManager.isAccessibilityTrusted
+        if needsOnboarding {
+            startPermissionPolling()
+            onboardingController?.show()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if store.isVisible {
+            panelController?.focusPanel()
+        } else {
+            store.open(stepForward: false, interactiveTest: true, pinned: false)
+        }
+        return false
+    }
+
+    func showStoreSettings() {
+        settingsController?.show(tab: .store)
+    }
+
+    private func setupMainMenu() {
+        let mainMenu = NSMenu()
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+
+        let appMenu = NSMenu(title: "Hopgrid")
+        let openItem = NSMenuItem(title: HopgridStrings.text("Open Switcher"), action: #selector(openSwitcherFromDockOrMenu), keyEquivalent: "")
+        openItem.target = self
+        appMenu.addItem(openItem)
+
+        let settingsItem = NSMenuItem(title: HopgridStrings.text("Settings…"), action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        appMenu.addItem(settingsItem)
+
+        appMenu.addItem(.separator())
+
+        let quitItem = NSMenuItem(title: HopgridStrings.text("Quit Hopgrid"), action: #selector(quitApp), keyEquivalent: "q")
+        quitItem.target = self
+        appMenu.addItem(quitItem)
+
+        appMenuItem.submenu = appMenu
+
+        // Standard Edit menu so ⌘C / ⌘V / ⌘X / ⌘A / ⌘Z work in every TextField, SecureField, and WKWebView
+        let editMenuItem = NSMenuItem()
+        mainMenu.addItem(editMenuItem)
+        let editMenu = NSMenu(title: HopgridStrings.text("Edit"))
+        editMenu.addItem(withTitle: HopgridStrings.text("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        let redoItem = NSMenuItem(title: HopgridStrings.text("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
+        redoItem.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(redoItem)
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: HopgridStrings.text("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: HopgridStrings.text("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: HopgridStrings.text("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: HopgridStrings.text("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenuItem.submenu = editMenu
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    @objc private func openSwitcherFromDockOrMenu() {
+        if store.isVisible {
+            panelController?.focusPanel()
+        } else {
+            store.open(stepForward: false, interactiveTest: true, pinned: false)
+        }
+    }
+
+    private func setupHotkeyManager() {
+        let manager = HotkeyManager(
+            bindings: AppSettings.shared.hotkeyBindings,
+            extensionShortcuts: HopgridApplication.extensions?.extensionShortcuts ?? [:],
+            isSwitcherVisible: { [weak self] in
+                self?.store.isVisible ?? false
+            },
+            isSwitcherPinned: { [weak self] in
+                self?.store.isPinned ?? false
+            },
+            isLauncherVisible: { [weak self] in
+                self?.launcherStore.isVisible ?? false
+            },
+            onAction: { [weak self] action in
+                Task { @MainActor in
+                    guard let self else { return }
+                    switch action {
+                    case .toggleLauncher:
+                        if self.store.isVisible && !self.store.isPinned {
+                            self.store.hide()
+                        }
+                        self.launcherStore.toggle()
+                    case .performExtensionAction(let id):
+                        if self.launcherStore.isVisible {
+                            self.launcherStore.hide()
+                        }
+                        HopgridApplication.extensions?.performExtensionAction(id: id)
+                    default:
+                        if self.launcherStore.isVisible {
+                            self.launcherStore.hide()
+                        }
+                        self.store.handle(action)
+                    }
+                }
+            }
+        )
+        manager.supportsPinning = HopgridApplication.extensions != nil
+        manager.extensionKeyHandler = { keyCode, flags in
+            HopgridApplication.extensions?.handleExtensionPanelKey(keyCode, flags: flags) ?? false
+        }
+
+        // Provide switcher selection context to extensions for panel key handling
+        HopgridApplication.extensions?.installPanelKeyContext { [weak self] in
+            guard let self else { return (nil, nil) }
+            return (self.store.selectedApp, self.store.selectedWindow)
+        }
+
+        self.hotkeyManager = manager
+
+        AppSettings.shared.onHotkeyBindingsChanged = { [weak self] bindings in
+            self?.hotkeyManager?.updateBindings(bindings)
+            self?.updateStatusItemShortcutDisplay(bindings)
+        }
+        AppSettings.shared.onShortcutRecordingChanged = { [weak self] isRecording in
+            self?.hotkeyManager?.isPausedForRecording = isRecording
+        }
+
+        _ = manager.start()
+    }
+
+    private func refreshPermissionStatus() {
+        let trusted = PermissionManager.isAccessibilityTrusted
+        let screenGranted = PermissionManager.isScreenRecordingGranted
+
+        store.hasAccessibilityPermission = trusted
+        store.hasScreenRecordingPermission = screenGranted
+
+        if trusted && hotkeyManager?.isRunning == false {
+            _ = hotkeyManager?.start()
+        } else if !trusted {
+            startPermissionPolling()
+        }
+    }
+
+    private func startPermissionPolling() {
+        permissionTimer?.invalidate()
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] timer in
+            Task { @MainActor in
+                guard let self else {
+                    timer.invalidate()
+                    return
+                }
+                let trusted = PermissionManager.isAccessibilityTrusted
+                self.store.hasAccessibilityPermission = trusted
+                self.store.hasScreenRecordingPermission = PermissionManager.isScreenRecordingGranted
+
+                if trusted {
+                    _ = self.hotkeyManager?.start()
+                    timer.invalidate()
+                }
+            }
+        }
+    }
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            button.image = AppSettings.shared.statusBarIconStyle.makeImage()
+            button.toolTip = "Hopgrid (⌥ + Tab)"
+        }
+
+        AppSettings.shared.onStatusBarIconStyleChanged = { [weak self] style in
+            self?.statusItem?.button?.image = style.makeImage()
+        }
+
+        let menu = NSMenu()
+
+        let openItem = NSMenuItem(title: HopgridStrings.text("menu.switcher"), action: #selector(showSwitcherForTest), keyEquivalent: "\t")
+        openItem.keyEquivalentModifierMask = [.option]
+        openItem.image = NSImage(systemSymbolName: "macwindow.on.rectangle", accessibilityDescription: nil)
+        openItem.target = self
+        menu.addItem(openItem)
+        self.openMenuItem = openItem
+
+        let launcherItem = NSMenuItem(title: HopgridStrings.text("menu.search"), action: #selector(toggleLauncherFromMenu), keyEquivalent: " ")
+        launcherItem.keyEquivalentModifierMask = [.option]
+        launcherItem.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)
+        launcherItem.target = self
+        menu.addItem(launcherItem)
+        self.launcherMenuItem = launcherItem
+
+        let settingsItem = NSMenuItem(title: HopgridStrings.text("menu.settings"), action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.keyEquivalentModifierMask = [.option]
+        settingsItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+        self.settingsMenuItem = settingsItem
+
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(title: HopgridStrings.text("menu.quit"), action: #selector(quitApp), keyEquivalent: "q")
+        quitItem.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        HopgridApplication.provider?.installControls(in: menu) { [weak self] in
+            guard let self else { return }
+            let enabled = HopgridApplication.extensions != nil
+            self.hotkeyManager?.supportsPinning = enabled
+            self.hotkeyManager?.updateExtensionShortcuts(HopgridApplication.extensions?.extensionShortcuts ?? [:])
+            if !enabled && self.store.isPinned { self.store.hide() }
+            if !self.launcherStore.availableCategories.contains(self.launcherStore.selectedCategory) {
+                self.launcherStore.selectedCategory = .all
+            }
+            self.launcherStore.refreshResults()
+            self.store.extensionConfigurationDidChange()
+            self.store.objectWillChange.send()
+        }
+        item.menu = menu
+        statusItem = item
+        updateStatusItemShortcutDisplay(AppSettings.shared.hotkeyBindings)
+    }
+
+    private func updateStatusItemShortcutDisplay(_ bindings: HotkeyBindings) {
+        statusItem?.button?.toolTip = "Hopgrid (\(bindings.trigger.compactDisplay))"
+        openMenuItem?.keyEquivalent = KeyCodeFormatter.menuKeyEquivalent(for: bindings.trigger.keyCode)
+        openMenuItem?.keyEquivalentModifierMask = bindings.trigger.nsModifierMask
+        launcherMenuItem?.keyEquivalent = KeyCodeFormatter.menuKeyEquivalent(for: bindings.launcherTrigger.keyCode)
+        launcherMenuItem?.keyEquivalentModifierMask = bindings.launcherTrigger.nsModifierMask
+        settingsMenuItem?.keyEquivalent = KeyCodeFormatter.menuKeyEquivalent(for: bindings.openSettingsKeyCode)
+        settingsMenuItem?.keyEquivalentModifierMask = [bindings.trigger.primaryModifier.nsEventFlag]
+    }
+
+    @objc private func toggleLauncherFromMenu() {
+        launcherStore.toggle()
+    }
+
+    func showExtensionSettings() {
+        guard HopgridApplication.settingsPage != nil else { return }
+        settingsController?.show(tab: .extensionPage)
+    }
+
+    @objc private func openSettings() {
+        settingsController?.show()
+    }
+
+    @objc private func showSwitcherForTest() {
+        if store.isVisible {
+            store.hide()
+        } else {
+            store.open(stepForward: false, interactiveTest: true, pinned: false)
+        }
+    }
+
+    private func resetPermissionsAndRelaunch() {
+        // Stop CGEventTap FIRST so macOS WindowServer never stalls on keyboard input
+        hotkeyManager?.stop()
+        permissionTimer?.invalidate()
+        permissionTimer = nil
+        store.hide()
+        AppSettings.shared.hasCompletedOnboarding = false
+        PermissionManager.resetAllPermissionsAndRelaunch()
+    }
+
+    @objc private func quitApp() {
+        hotkeyManager?.stop()
+        NSApp.terminate(nil)
+    }
+}
