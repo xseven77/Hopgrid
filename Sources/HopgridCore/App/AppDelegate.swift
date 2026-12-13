@@ -345,6 +345,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(settingsItem)
         self.settingsMenuItem = settingsItem
 
+        let benefits = NSMenuItem(title: HopgridStrings.text("sidebar.benefits"),
+                                  action: #selector(showBenefitsSettings), keyEquivalent: "")
+        benefits.image = NSImage(systemSymbolName: "crown", accessibilityDescription: nil)
+        benefits.target = self
+        menu.addItem(benefits)
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(title: HopgridStrings.text("menu.quit"), action: #selector(quitApp), keyEquivalent: "q")
@@ -352,7 +358,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quitItem.target = self
         menu.addItem(quitItem)
 
-        HopgridApplication.provider?.installControls(in: menu) { [weak self] in
+        HopgridApplication.provider?.installControls(in: menu) { [weak self, weak benefits] in
+            benefits?.isHidden = HopgridApplication.settingsPage?.showsBenefitsInStatusMenu == false
             guard let self else { return }
             let enabled = HopgridApplication.extensions != nil
             self.hotkeyManager?.supportsPinning = enabled
@@ -365,6 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.store.extensionConfigurationDidChange()
             self.store.objectWillChange.send()
         }
+        benefits.isHidden = HopgridApplication.settingsPage?.showsBenefitsInStatusMenu == false
         item.menu = menu
         statusItem = item
         updateStatusItemShortcutDisplay(AppSettings.shared.hotkeyBindings)
@@ -387,6 +395,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showExtensionSettings() {
         guard HopgridApplication.settingsPage != nil else { return }
         settingsController?.show(tab: .extensionPage)
+    }
+
+    @objc func showBenefitsSettings() {
+        settingsController?.show(tab: .benefits)
     }
 
     @objc private func openSettings() {

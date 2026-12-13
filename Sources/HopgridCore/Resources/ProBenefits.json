@@ -1,0 +1,152 @@
+[
+  {
+    "id": "tabs",
+    "symbol": "rectangle.on.rectangle",
+    "zh": "浏览器标签页",
+    "en": "Browser tabs",
+    "items": [
+      {
+        "id": "preview",
+        "zh": "在第三行查看网页标题、域名和当前标签标记",
+        "en": "See tab titles, sites, and the active tab in a third row."
+      },
+      {
+        "id": "switch",
+        "zh": "用方向键或鼠标切换标签页，滚轮横向浏览",
+        "en": "Switch tabs with arrow keys or the mouse and scroll through the row with the wheel."
+      },
+      {
+        "id": "create",
+        "zh": "在选中的浏览器窗口中新建标签页，支持按键操作",
+        "en": "Open a new tab in the selected browser window with a click or keystroke."
+      },
+      {
+        "id": "close",
+        "zh": "用关闭按钮或快捷键关闭选中的标签页",
+        "en": "Close the selected tab with its close button or keyboard shortcut."
+      }
+    ]
+  },
+  {
+    "id": "search",
+    "symbol": "magnifyingglass",
+    "zh": "已开标签搜索",
+    "en": "Search open tabs",
+    "items": [
+      {
+        "id": "all",
+        "zh": "跨浏览器、跨窗口查找网页，支持单独筛选已开标签",
+        "en": "Search across browsers and windows or filter results to open tabs."
+      },
+      {
+        "id": "keywords",
+        "zh": "按标题、网址或浏览器名搜索，支持拼音和首字母",
+        "en": "Find pages by title, URL, domain, browser name, pinyin, or initials."
+      },
+      {
+        "id": "jump",
+        "zh": "从搜索结果直接回到对应窗口和标签页",
+        "en": "Jump straight to the matching window and tab."
+      },
+      {
+        "id": "copy",
+        "zh": "直接复制搜索结果中的网页地址",
+        "en": "Copy a page URL directly from the results."
+      }
+    ]
+  },
+  {
+    "id": "switcher",
+    "symbol": "pin",
+    "zh": "固定切换面板",
+    "en": "Pinned switcher",
+    "items": [
+      {
+        "id": "pin",
+        "zh": "固定面板，切换应用或窗口后继续显示",
+        "en": "Keep the switcher open while switching apps and windows."
+      },
+      {
+        "id": "shortcut",
+        "zh": "双击修饰键唤出面板，用快捷键固定或收起",
+        "en": "Double-tap the modifier to summon the panel or use a shortcut to pin or dismiss it."
+      },
+      {
+        "id": "position",
+        "zh": "跟随鼠标所在屏幕，在上、中、下方唤出面板",
+        "en": "Recall the panel at the top, middle, or bottom of the display under your pointer."
+      },
+      {
+        "id": "order",
+        "zh": "实时更新窗口列表，保留已有顺序，新窗口排在末尾",
+        "en": "Keep existing windows in order as new ones appear at the end."
+      }
+    ]
+  },
+  {
+    "id": "store",
+    "symbol": "square.grid.2x2",
+    "zh": "轻应用商店",
+    "en": "Mini app store",
+    "items": [
+      {
+        "id": "catalog",
+        "zh": "浏览、安装和卸载官方及社区轻应用",
+        "en": "Browse, install, and remove official and community mini apps."
+      },
+      {
+        "id": "translator",
+        "zh": "智能翻译支持语言识别、剪贴板取词和自选翻译服务",
+        "en": "Translate clipboard text with language detection and your choice of provider."
+      },
+      {
+        "id": "community",
+        "zh": "从商店下载 IT-Tools、CyberChef 和 Draw.io",
+        "en": "Download IT-Tools, CyberChef, and Draw.io from the store."
+      },
+      {
+        "id": "import",
+        "zh": "导入本地网页文件夹或 ZIP 包，作为轻应用运行",
+        "en": "Run a local web folder or ZIP archive as a mini app."
+      }
+    ]
+  },
+  {
+    "id": "tools",
+    "symbol": "slider.horizontal.3",
+    "zh": "轻应用快捷操作",
+    "en": "Mini app controls",
+    "items": [
+      {
+        "id": "launch",
+        "zh": "从启动器快捷入口打开，支持名称、描述和拼音搜索",
+        "en": "Use launcher shortcuts or search by name, description, or pinyin."
+      },
+      {
+        "id": "hotkey",
+        "zh": "为每个轻应用设置独立的全局快捷键",
+        "en": "Assign a global shortcut to each mini app."
+      },
+      {
+        "id": "placement",
+        "zh": "分别设置窗口大小和九种打开位置",
+        "en": "Choose a window size and one of nine opening positions per app."
+      },
+      {
+        "id": "window",
+        "zh": "固定轻应用窗口，按需开启拖拽缩放和透明画布",
+        "en": "Pin mini app windows and enable drag resizing or a transparent canvas."
+      },
+      {
+        "id": "preferences",
+        "zh": "单独保存各轻应用的设置，在本机加密存储密钥",
+        "en": "Save preferences per app and encrypt secret fields locally."
+      },
+      {
+        "id": "memory",
+        "zh": "按需加载轻应用，关闭后自动释放闲置网页视图",
+        "en": "Load mini apps on demand and release idle web views after closing."
+      }
+    ]
+  }
+]

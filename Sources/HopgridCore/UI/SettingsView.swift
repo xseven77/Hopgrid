@@ -11,6 +11,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case permissions = "权限与状态"
     case shortcuts = "快捷键"
     case blacklist = "应用黑名单"
+    case benefits
     case about = "关于"
 
     var id: String { rawValue }
@@ -25,6 +26,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .permissions: key = "sidebar.permissions"
         case .shortcuts: key = "sidebar.shortcuts"
         case .blacklist: key = "sidebar.excludedApps"
+        case .benefits: key = "sidebar.benefits"
         case .about: key = "sidebar.about"
         }
         return HopgridStrings.text(key)
@@ -39,6 +41,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .permissions: return "checkmark.shield"
         case .shortcuts: return "command"
         case .blacklist: return "eye.slash"
+        case .benefits: return "crown"
         case .about: return "info.circle"
         }
     }
@@ -204,13 +207,13 @@ struct SettingsView: View {
                     if let page = HopgridApplication.settingsPage {
                         page.makeStorePage()
                     } else {
-                        VStack(alignment: .leading, spacing: 16) {
-                            Text(HopgridStrings.text("Hopgrid App Store")).font(.title2.bold())
-                            Text(HopgridStrings.text("Download Hopgrid Pro to use the App Store."))
-                                .foregroundStyle(.secondary)
-                            Link(HopgridStrings.text("Download Hopgrid Pro"), destination: URL(string: "https://github.com/xseven77/Hopgrid/releases/latest")!)
-                                .buttonStyle(.borderedProminent)
-                        }
+                        ProShowcase(showBenefits: { navState.selectedTab = .benefits })
+                    }
+                case .benefits:
+                    if let page = HopgridApplication.settingsPage {
+                        page.makeBenefitsPage()
+                    } else {
+                        ProShowcase()
                     }
                 case .permissions:
                     permissionsPage
@@ -235,6 +238,7 @@ struct SettingsView: View {
                 }
             )
         }
+        .id(navState.selectedTab)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(
             ZStack {

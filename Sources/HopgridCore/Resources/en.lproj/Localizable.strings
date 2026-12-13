@@ -200,7 +200,6 @@
 
 "Updates are not configured for this build." = "Updates are not configured for this build.";
 "Cannot identify the installed edition." = "Cannot identify the installed edition.";
-"Download Hopgrid Pro to use the App Store." = "Download Hopgrid Pro to use the App Store.";
 "Download Hopgrid Pro" = "Download Hopgrid Pro";
 "Open the App Store." = "Open the App Store.";
 
@@ -218,3 +217,17 @@
 "menu.search" = "Quick Search";
 "menu.settings" = "Settings";
 "menu.quit" = "Quit Hopgrid";
+
+"sidebar.benefits" = "Pro Benefits";
+"pro.store.title" = "Mini App Store";
+"pro.store.intro" = "Install mini apps with Hopgrid Pro and open them from the launcher.";
+"pro.intro" = "Switch browser tabs, pin the switcher, and launch mini apps.";
+"pro.more" = "View all benefits";
+"pro.preview" = "Featured mini apps";
+"pro.translate" = "Translator";
+"pro.translate.detail" = "Detect languages and translate clipboard text.";
+"pro.it" = "Format JSON and convert timestamps.";
+"pro.cyber" = "Encode, decode, and transform text.";
+"pro.draw" = "Create flowcharts and diagrams.";
+"pro.count" = "%d features";
+"pro.download.hint" = "Choose the Hopgrid-Pro installer on the releases page.";

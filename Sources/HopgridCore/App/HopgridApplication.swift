@@ -11,6 +11,10 @@ public enum HopgridApplication {
 
     static var settingsPage: (any HopgridSettingsPage)? { provider as? any HopgridSettingsPage }
 
+    public static func openBenefitsSettings() {
+        (NSApp.delegate as? AppDelegate)?.showBenefitsSettings()
+    }
+
     public static func openStoreSettings() {
         (NSApp.delegate as? AppDelegate)?.showStoreSettings()
     }
@@ -61,9 +65,11 @@ public protocol HopgridExtensions: AnyObject {
 
 @MainActor
 public protocol HopgridSettingsPage {
+    var showsBenefitsInStatusMenu: Bool { get }
     var settingsTitle: String { get }
     var settingsSymbol: String { get }
     func makeStorePage() -> AnyView
+    func makeBenefitsPage() -> AnyView
     func makeSettingsPage() -> AnyView
     func makeGeneralSettingsSection() -> AnyView
     func makeShortcutSettingsSection() -> AnyView
@@ -71,9 +77,11 @@ public protocol HopgridSettingsPage {
 }
 
 public extension HopgridSettingsPage {
+    var showsBenefitsInStatusMenu: Bool { true }
     func makeGeneralSettingsSection() -> AnyView { AnyView(EmptyView()) }
     func makeShortcutSettingsSection() -> AnyView { AnyView(EmptyView()) }
     func makePermissionSettingsSection() -> AnyView { AnyView(EmptyView()) }
+    func makeBenefitsPage() -> AnyView { AnyView(EmptyView()) }
     func makeStorePage() -> AnyView { AnyView(EmptyView()) }
 }
 

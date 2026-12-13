@@ -200,7 +200,6 @@
 
 "Updates are not configured for this build." = "此构建尚未配置更新来源。";
 "Cannot identify the installed edition." = "无法识别当前安装的版本类型。";
-"Download Hopgrid Pro to use the App Store." = "下载 Hopgrid Pro 以使用应用商店。";
 "Download Hopgrid Pro" = "下载 Hopgrid Pro";
 "Open the App Store." = "打开应用商店。";
 
@@ -218,3 +217,17 @@
 "menu.search" = "快速搜索";
 "menu.settings" = "应用设置";
 "menu.quit" = "退出应用";
+
+"sidebar.benefits" = "会员权益";
+"pro.store.title" = "轻应用商店";
+"pro.store.intro" = "用 Hopgrid Pro 安装轻应用，随时从启动器打开。";
+"pro.intro" = "在切换器中管理浏览器标签页，固定面板，随时调用轻应用。";
+"pro.more" = "查看全部权益";
+"pro.preview" = "精选轻应用";
+"pro.translate" = "智能翻译";
+"pro.translate.detail" = "自动识别语言，翻译剪贴板内容";
+"pro.it" = "格式化 JSON、转换时间戳";
+"pro.cyber" = "编码、解码与处理文本";
+"pro.draw" = "绘制流程图和架构图";
+"pro.count" = "%d 项权益";
+"pro.download.hint" = "在发布页选择 Hopgrid-Pro 安装包";
