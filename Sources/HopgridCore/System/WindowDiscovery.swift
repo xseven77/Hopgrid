@@ -6,11 +6,17 @@ import Foundation
 @_silgen_name("_AXUIElementGetWindow")
 private func _AXUIElementGetWindow(_ element: AXUIElement, _ windowID: UnsafeMutablePointer<CGWindowID>) -> AXError
 
+/// Opt in a custom panel without exposing transient overlays in the switcher.
+@MainActor public protocol SwitchablePanelDelegate: NSWindowDelegate {
+    func closeFromSwitcher()
+}
+
 final class WindowDiscovery {
     private var mruPIDs: [pid_t] = []
     private var mruWindowIDs: [CGWindowID] = []
     private let mruLock = NSLock()
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var windowObservers: [NSObjectProtocol] = []
     var onWorkspaceChanged: (() -> Void)?
 
     init() {
@@ -43,16 +49,28 @@ final class WindowDiscovery {
             self?.onWorkspaceChanged?()
         }
         workspaceObservers = [activateObs, launchObs, terminateObs]
+        windowObservers = [NSWindow.didBecomeKeyNotification, NSWindow.willCloseNotification,
+                           NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                MainActor.assumeIsolated {
+                    guard let window = note.object as? NSWindow, Self.isUserWindow(window) else { return }
+                    if name == NSWindow.didBecomeKeyNotification, window.windowNumber > 0 {
+                        self?.recordActivation(pid: getpid(), windowID: CGWindowID(window.windowNumber))
+                    }
+                    self?.onWorkspaceChanged?()
+                }
+            }
+        }
     }
 
     deinit {
+        for observer in windowObservers { NotificationCenter.default.removeObserver(observer) }
         for observer in workspaceObservers {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
     }
 
     func recordActivation(pid: pid_t, windowID: CGWindowID? = nil) {
-        guard pid != ProcessInfo.processInfo.processIdentifier else { return }
         mruLock.lock()
         defer { mruLock.unlock() }
         mruPIDs.removeAll { $0 == pid }
@@ -63,11 +81,35 @@ final class WindowDiscovery {
         }
     }
 
-    func fetchAppGroups(excludedBundleIDs: Set<String> = []) -> [AppGroup] {
+    @MainActor private static func isUserWindow(_ window: NSWindow) -> Bool {
+        if window is NSPanel { return window.delegate is SwitchablePanelDelegate }
+        return window.styleMask.contains([.titled, .closable]) && window.parent == nil && !window.isSheet
+    }
+
+    @MainActor private func ownWindows() -> [WindowItem] {
+        let top = NSScreen.screens.first?.frame.maxY ?? 0
+        return NSApp.windows.compactMap { window in
+            guard Self.isUserWindow(window), window.windowNumber > 0,
+                  window.isVisible || window.isMiniaturized else { return nil }
+            let id = CGWindowID(window.windowNumber)
+            var frame = window.frame
+            frame.origin.y = top - frame.maxY
+            return WindowItem(id: "local-\(id)", windowID: id, ownerPID: getpid(),
+                              title: window.title, axElement: nil, isMinimized: window.isMiniaturized,
+                              isFullscreen: window.styleMask.contains(.fullScreen), frame: frame, thumbnail: nil)
+        }
+    }
+
+    @MainActor private func localWindow(_ item: WindowItem) -> NSWindow? {
+        guard let window = NSApp.window(withWindowNumber: Int(item.windowID)),
+              Self.isUserWindow(window), window.isVisible || window.isMiniaturized else { return nil }
+        return window
+    }
+
+    @MainActor func fetchAppGroups(excludedBundleIDs: Set<String> = []) -> [AppGroup] {
         let selfPID = ProcessInfo.processInfo.processIdentifier
         let runningApps = NSWorkspace.shared.runningApplications.filter { app in
-            app.activationPolicy == .regular &&
-            app.processIdentifier != selfPID &&
+            (app.processIdentifier == selfPID || app.activationPolicy == .regular) &&
             !app.isTerminated &&
             !(app.bundleIdentifier.map { excludedBundleIDs.contains($0) } ?? false)
         }
@@ -83,7 +125,9 @@ final class WindowDiscovery {
             let bundleID = app.bundleIdentifier
 
             var windows: [WindowItem] = []
-            if axTrusted {
+            if pid == selfPID {
+                windows = ownWindows()
+            } else if axTrusted {
                 windows = fetchAXWindows(for: pid, cgLookup: cgWindowsByPID[pid] ?? [:])
                 if windows.isEmpty {
                     // Running regular app with all windows closed (e.g., Calendar, WeChat):
@@ -163,11 +207,19 @@ final class WindowDiscovery {
         return groups
     }
 
-    func focus(app: AppGroup, window: WindowItem?) {
+    @MainActor func focus(app: AppGroup, window: WindowItem?) {
         recordActivation(pid: app.pid, windowID: window?.windowID)
 
         if app.runningApp.isHidden {
             app.runningApp.unhide()
+        }
+
+        if app.pid == getpid() {
+            guard let window = window ?? app.windows.first, let target = localWindow(window) else { return }
+            if target.isMiniaturized { target.deminiaturize(nil) }
+            NSApp.activate(ignoringOtherApps: true)
+            target.makeKeyAndOrderFront(nil)
+            return
         }
 
         // For apps running in background with no open windows (e.g. WeChat, Calendar after Cmd+W),
@@ -213,7 +265,16 @@ final class WindowDiscovery {
         }
     }
 
-    func close(window: WindowItem) {
+    @MainActor func close(window: WindowItem) {
+        if window.ownerPID == getpid() {
+            guard let target = localWindow(window) else { return }
+            if let delegate = target.delegate as? SwitchablePanelDelegate {
+                delegate.closeFromSwitcher()
+            } else {
+                target.performClose(nil)
+            }
+            return
+        }
         guard let axWindow = window.axElement else { return }
         var closeButtonRef: CFTypeRef?
         let err = AXUIElementCopyAttributeValue(axWindow, kAXCloseButtonAttribute as CFString, &closeButtonRef)
@@ -222,12 +283,21 @@ final class WindowDiscovery {
         }
     }
 
-    func minimize(window: WindowItem) {
-        guard let axWindow = window.axElement else { return }
-        AXUIElementSetAttributeValue(axWindow, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+    @MainActor func minimize(window: WindowItem) -> Bool {
+        if window.ownerPID == getpid() {
+            guard let target = localWindow(window), target.styleMask.contains(.miniaturizable) else { return false }
+            target.miniaturize(nil)
+            return true
+        }
+        guard let axWindow = window.axElement else { return false }
+        return AXUIElementSetAttributeValue(axWindow, kAXMinimizedAttribute as CFString, kCFBooleanTrue) == .success
     }
 
-    func unminimize(app: AppGroup, window: WindowItem) {
+    @MainActor func unminimize(app: AppGroup, window: WindowItem) {
+        if window.ownerPID == getpid() {
+            focus(app: app, window: window)
+            return
+        }
         guard let axWindow = window.axElement else { return }
         AXUIElementSetAttributeValue(axWindow, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
         AXUIElementSetAttributeValue(axWindow, kAXMainAttribute as CFString, kCFBooleanTrue)

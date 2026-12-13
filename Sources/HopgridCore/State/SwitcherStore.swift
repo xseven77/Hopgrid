@@ -179,7 +179,7 @@ final class SwitcherStore: ObservableObject {
         let excluded = AppSettings.shared.excludedAppBundleIDSet
         let freshGroups = discovery.fetchAppGroups(excludedBundleIDs: excluded)
         let fallbackGroups = appGroups.filter { group in
-            !(group.bundleIdentifier.map { excluded.contains($0) } ?? false)
+            group.pid != getpid() && !(group.bundleIdentifier.map { excluded.contains($0) } ?? false)
         }
         let resolvedGroups = freshGroups.isEmpty ? fallbackGroups : carryOverCachedData(into: freshGroups, from: appGroups)
         guard !resolvedGroups.isEmpty else { return }
@@ -548,7 +548,7 @@ final class SwitcherStore: ObservableObject {
             let currentSelectedWinID = self.selectedWindow?.id
 
             let fresh = self.discovery.fetchAppGroups(excludedBundleIDs: AppSettings.shared.excludedAppBundleIDSet)
-            guard !fresh.isEmpty else { return }
+            guard !fresh.isEmpty else { self.hide(); return }
             let merged = self.carryOverCachedData(into: fresh, from: self.appGroups)
             let stableGroups = self.stabilizePinnedOrder(fresh: merged, existing: self.appGroups)
 
@@ -720,7 +720,7 @@ final class SwitcherStore: ObservableObject {
 
         let targetMinimized = !window.isMinimized
         if targetMinimized {
-            discovery.minimize(window: window)
+            guard discovery.minimize(window: window) else { return }
         } else {
             discovery.unminimize(app: app, window: window)
         }
