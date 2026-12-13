@@ -254,8 +254,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         )
         manager.supportsPinning = HopgridApplication.extensions != nil
-        manager.extensionKeyHandler = { keyCode, flags in
-            HopgridApplication.extensions?.handleExtensionPanelKey(keyCode, flags: flags) ?? false
+        manager.extensionKeyHandler = { [weak self] keyCode, flags in
+            guard let self, self.store.focusLevel == .extension else { return false }
+            return HopgridApplication.extensions?.handleExtensionPanelKey(keyCode, flags: flags) ?? false
         }
 
         // Provide switcher selection context to extensions for panel key handling

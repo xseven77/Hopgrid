@@ -120,7 +120,7 @@ struct LauncherView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("已索引 \(store.indexedAppCount) 款软件 · \(store.indexedFileCount) 个文件")
+                Text(HopgridStrings.format("Indexed %d apps · %d files", store.indexedAppCount, store.indexedFileCount))
                     .font(.system(size: 10.5, design: .monospaced))
                     .foregroundStyle(.secondary.opacity(0.8))
             }
@@ -217,7 +217,7 @@ struct LauncherView: View {
 
             Spacer()
 
-            Text("\(store.results.count) 项结果")
+            Text(HopgridStrings.format("%d results", store.results.count))
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(.secondary)
         }
@@ -232,7 +232,7 @@ struct LauncherView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 24))
                     .foregroundStyle(.secondary.opacity(0.5))
-                Text("没有匹配「\(store.query)」的软件或文件")
+                Text(HopgridStrings.format("No apps or files matching \"%@\"", store.query))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             }

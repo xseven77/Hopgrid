@@ -464,7 +464,7 @@ struct SettingsView: View {
                 Text(
                     launcherStore.isIndexing
                         ? HopgridStrings.text("Indexing…")
-                        : "已索引 \(launcherStore.indexedAppCount) 款软件 · \(launcherStore.indexedFileCount) 个文件"
+                        : HopgridStrings.format("Indexed %d apps · %d files", launcherStore.indexedAppCount, launcherStore.indexedFileCount)
                 )
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(.secondary)
@@ -811,14 +811,14 @@ struct SettingsView: View {
                     cardDivider
                     editableShortcutRow(
                         title: PanelShortcutSlot.cycleWindow.title,
-                        subtitle: "按住 \(primarySymbol) 或固定态下直接按此键切换窗口",
+                        subtitle: HopgridStrings.format("Hold %@ or press this key while pinned to switch windows", primarySymbol),
                         tokens: [primarySymbol, KeyCodeFormatter.displayLabel(for: bindings.cycleWindowKeyCode)],
                         target: .panel(.cycleWindow)
                     )
                     if HopgridApplication.extensions != nil {
                         cardDivider
                         toggleRow(
-                            title: "双击 \(primarySymbol) 打开 / 收起固定面板",
+                            title: HopgridStrings.format("Double-tap %@ to pin/unpin panel", primarySymbol),
                             subtitle: HopgridStrings.text("Double-tap the primary modifier to pin the switcher."),
                             isOn: Binding(
                                 get: { settings.hotkeyBindings.doubleTapModifierToPin },
@@ -965,9 +965,12 @@ struct SettingsView: View {
                     shortcutErrorMessage = HopgridStrings.text("Include Option, Control, or Command in the shortcut.")
                     return nil
                 }
-                settings.updateTriggerShortcut(TriggerShortcut(keyCode: code, modifiers: mods))
-                shortcutErrorMessage = nil
-                stopShortcutRecording()
+                if let error = settings.updateTriggerShortcut(TriggerShortcut(keyCode: code, modifiers: mods)) {
+                    shortcutErrorMessage = error
+                } else {
+                    shortcutErrorMessage = nil
+                    stopShortcutRecording()
+                }
                 return nil
 
             case .launcherTrigger:
@@ -976,9 +979,12 @@ struct SettingsView: View {
                     shortcutErrorMessage = HopgridStrings.text("Include Option, Control, or Command in the launcher shortcut.")
                     return nil
                 }
-                settings.updateLauncherTrigger(TriggerShortcut(keyCode: code, modifiers: mods))
-                shortcutErrorMessage = nil
-                stopShortcutRecording()
+                if let error = settings.updateLauncherTrigger(TriggerShortcut(keyCode: code, modifiers: mods)) {
+                    shortcutErrorMessage = error
+                } else {
+                    shortcutErrorMessage = nil
+                    stopShortcutRecording()
+                }
                 return nil
 
             case .panel(let slot):
@@ -1301,7 +1307,7 @@ struct SettingsView: View {
                                 Text(HopgridStrings.text("Software update"))
                                     .font(.system(size: 13.5, weight: .semibold))
                                 if updater.phase == .available, let release = updater.latestRelease {
-                                    Text("新版本 v\(release.version)")
+                                    Text(HopgridStrings.format("New v%@", release.version))
                                         .font(.system(size: 10.5, weight: .semibold))
                                         .foregroundStyle(Color.accentColor)
                                         .padding(.horizontal, 7)
@@ -1375,7 +1381,7 @@ struct SettingsView: View {
                             ProgressView(value: updater.phase == .installing ? 1.0 : updater.downloadProgress)
                                 .progressViewStyle(.linear)
                                 .tint(Color.accentColor)
-                            Text(updater.phase == .installing ? HopgridStrings.text("Preparing to restart…") : "下载进度 \(Int((updater.downloadProgress * 100).rounded()))%")
+                            Text(updater.phase == .installing ? HopgridStrings.text("Preparing to restart…") : HopgridStrings.format("Downloading %d%%", Int((updater.downloadProgress * 100).rounded())))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                         }
@@ -1387,7 +1393,7 @@ struct SettingsView: View {
                         HopgridHairline()
 
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("v\(release.version) 更新说明")
+                            Text(HopgridStrings.format("v%@ release notes", release.version))
                                 .font(.system(size: 11.5, weight: .semibold))
                                 .foregroundStyle(.secondary)
 

@@ -447,7 +447,7 @@ struct SwitcherView: View {
                     .foregroundStyle(.primary)
 
                 let realWindowCount = app.windows.filter { !$0.isPlaceholder }.count
-                Text(realWindowCount > 0 ? "\(realWindowCount) 个窗口" : HopgridStrings.text("Running in background"))
+                Text(realWindowCount > 0 ? HopgridStrings.format("%d windows", realWindowCount) : HopgridStrings.text("Running in background"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 8)
@@ -670,7 +670,7 @@ struct SwitcherView: View {
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
             }
-            .help("打开 Hopgrid 设置 (\(primarySymbol) + \(settingsKey))")
+            .help(HopgridStrings.format("Open Hopgrid Settings (%@ + %@)", primarySymbol, settingsKey))
 
             if HopgridApplication.extensions != nil {
                 MaterialWavePill(
@@ -690,8 +690,8 @@ struct SwitcherView: View {
                     .padding(.vertical, 3)
                 }
                 .help(store.isPinned
-                      ? "取消固定并收起面板 (\(primarySymbol) + \(pinKey) / 双击 \(primarySymbol))"
-                      : "将面板固定停留在屏幕上 (\(pinKey))")
+                      ? HopgridStrings.format("Unpin and hide panel (%@ + %@ / double-tap %@)", primarySymbol, pinKey, primarySymbol)
+                      : HopgridStrings.format("Pin panel on screen (%@)", pinKey))
             }
         }
         .font(.system(size: 11))

@@ -195,8 +195,9 @@ final class SwitcherStore: ObservableObject {
             isPinned = pinned && HopgridApplication.extensions != nil
             isTopDownLayout = (AppSettings.shared.panelPosition == .top)
 
+            let defaultIndex = resolvedGroups.firstIndex(where: { $0.pid != getpid() }) ?? 0
             if interactiveTest || resolvedGroups.count == 1 || !AppSettings.shared.selectNextAppOnOpen {
-                selectedAppIndex = 0
+                selectedAppIndex = defaultIndex
             } else {
                 selectedAppIndex = stepForward ? 1 : (resolvedGroups.count - 1)
             }
@@ -755,7 +756,7 @@ final class SwitcherStore: ObservableObject {
     }
 
     private func quitSelectedApp() {
-        guard let app = selectedApp else { return }
+        guard let app = selectedApp, app.pid != getpid() else { return }
         let targetPID = app.pid
         suppressNextReleaseCommit = true
         discovery.quit(app: app)

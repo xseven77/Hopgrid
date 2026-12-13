@@ -14,4 +14,8 @@ public enum HopgridStrings {
     public static func text(_ key: String) -> String {
         bundle.localizedString(forKey: key, value: key, table: nil)
     }
+
+    public static func format(_ key: String, _ args: CVarArg...) -> String {
+        String(format: text(key), locale: Locale.current, arguments: args)
+    }
 }

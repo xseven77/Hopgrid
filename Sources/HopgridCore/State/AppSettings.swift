@@ -268,20 +268,32 @@ public final class AppSettings: ObservableObject {
         onShortcutRecordingChanged?(recording)
     }
 
-    func updateTriggerShortcut(_ trigger: TriggerShortcut) {
+    @discardableResult
+    func updateTriggerShortcut(_ trigger: TriggerShortcut) -> String? {
+        let normalized = TriggerShortcut(keyCode: trigger.keyCode, modifiers: trigger.normalizedModifiers)
+        if normalized == hotkeyBindings.launcherTrigger {
+            return HopgridStrings.format("Conflicts with \"%@\". Choose another shortcut.", HopgridStrings.text("Open quick search"))
+        }
         var updated = hotkeyBindings
-        updated.trigger = TriggerShortcut(keyCode: trigger.keyCode, modifiers: trigger.normalizedModifiers)
+        updated.trigger = normalized
         hotkeyBindings = updated
         saveHotkeyBindings()
         onHotkeyBindingsChanged?(updated)
+        return nil
     }
 
-    func updateLauncherTrigger(_ trigger: TriggerShortcut) {
+    @discardableResult
+    func updateLauncherTrigger(_ trigger: TriggerShortcut) -> String? {
+        let normalized = TriggerShortcut(keyCode: trigger.keyCode, modifiers: trigger.normalizedModifiers)
+        if normalized == hotkeyBindings.trigger {
+            return HopgridStrings.format("Conflicts with \"%@\". Choose another shortcut.", HopgridStrings.text("Switch apps (L1)"))
+        }
         var updated = hotkeyBindings
-        updated.launcherTrigger = TriggerShortcut(keyCode: trigger.keyCode, modifiers: trigger.normalizedModifiers)
+        updated.launcherTrigger = normalized
         hotkeyBindings = updated
         saveHotkeyBindings()
         onHotkeyBindingsChanged?(updated)
+        return nil
     }
 
     func setLauncherEnabled(_ enabled: Bool) {
@@ -294,7 +306,14 @@ public final class AppSettings: ObservableObject {
 
     func addLauncherFolder(_ path: String) {
         let home = NSHomeDirectory()
-        let displayPath = path.hasPrefix(home) ? ("~" + String(path.dropFirst(home.count))) : path
+        let displayPath: String
+        if path == home {
+            displayPath = "~"
+        } else if path.hasPrefix(home + "/") {
+            displayPath = "~" + String(path.dropFirst(home.count))
+        } else {
+            displayPath = path
+        }
         guard !displayPath.isEmpty, !launcherIndexedFolders.contains(displayPath) else { return }
         launcherIndexedFolders.append(displayPath)
         UserDefaults.standard.set(launcherIndexedFolders, forKey: Self.launcherFoldersDefaultsKey)
@@ -321,7 +340,7 @@ public final class AppSettings: ObservableObject {
             return HopgridStrings.text("This key is reserved for navigation.")
         }
         if let conflict = hotkeyBindings.conflictingSlot(for: keyCode, excluding: slot) {
-            return "与「\(conflict.title)」冲突，请先修改或选择其他按键"
+            return HopgridStrings.format("Conflicts with \"%@\". Choose another shortcut.", conflict.title)
         }
         var updated = hotkeyBindings
         updated.setKeyCode(keyCode, for: slot)
@@ -422,7 +441,7 @@ public final class AppSettings: ObservableObject {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            launchAtLoginErrorMessage = "设置开机自启失败：\(error.localizedDescription)"
+            launchAtLoginErrorMessage = HopgridStrings.format("Failed to update launch at login: %@", error.localizedDescription)
         }
         launchAtLoginEnabled = Self.isLaunchAtLoginRegistered
     }

@@ -248,9 +248,10 @@ final class HotkeyManager {
         }
 
         let keyCode = Int(event.getIntegerValueField(.keyboardEventKeycode))
+        let isAutoRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
 
         // Extension global shortcuts
-        if !isShiftDown {
+        if !isShiftDown && !isAutoRepeat {
             for (actionID, trigger) in extensionShortcuts {
                 if case .combo(let shortcut) = trigger, shortcut.matches(keyCode: keyCode, flags: flags) {
                     holdDidNavigateWhilePinned = false
@@ -263,7 +264,7 @@ final class HotkeyManager {
         }
 
         // Global Launcher hotkey (default Option + Space)
-        if bindings.launcherEnabled && !isShiftDown && bindings.launcherTrigger.matches(keyCode: keyCode, flags: flags) {
+        if bindings.launcherEnabled && !isShiftDown && !isAutoRepeat && bindings.launcherTrigger.matches(keyCode: keyCode, flags: flags) {
             holdDidNavigateWhilePinned = false
             swallowedKeyUpCode = keyCode
             DispatchQueue.main.async { [weak self] in

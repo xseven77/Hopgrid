@@ -231,3 +231,30 @@
 "pro.draw" = "Create flowcharts and diagrams.";
 "pro.count" = "%d features";
 "pro.download.hint" = "Choose the Hopgrid-Pro installer on the releases page.";
+
+// Core UI & updates
+"Window switcher for macOS 14 and later" = "Window switcher for macOS 14 and later";
+"All" = "All";
+"Apps" = "Apps";
+"Local files" = "Local files";
+"Indexed %d apps · %d files" = "Indexed %d apps · %d files";
+"%d results" = "%d results";
+"No apps or files matching \"%@\"" = "No apps or files matching \"%@\"";
+"Conflicts with \"%@\". Choose another shortcut." = "Conflicts with \"%@\". Choose another shortcut.";
+"Failed to update launch at login: %@" = "Failed to update launch at login: %@";
+"Hold %@ or press this key while pinned to switch windows" = "Hold %@ or press this key while pinned to switch windows";
+"Double-tap %@ to pin/unpin panel" = "Double-tap %@ to pin/unpin panel";
+"New v%@" = "New v%@";
+"Downloading %d%%" = "Downloading %d%%";
+"v%@ release notes" = "v%@ release notes";
+"Last checked %@; check again anytime" = "Last checked %@; check again anytime";
+"Up to date (checked %@)" = "Up to date (checked %@)";
+"Version v%@ is available to download" = "Version v%@ is available to download";
+"Downloading v%@… %d%%" = "Downloading v%@… %d%%";
+"Downloading installer… %d%%" = "Downloading installer… %d%%";
+"Check failed: %@" = "Check failed: %@";
+"GitHub returned an error (HTTP %d). Try again later." = "GitHub returned an error (HTTP %d). Try again later.";
+"%d windows" = "%d windows";
+"Open Hopgrid Settings (%@ + %@)" = "Open Hopgrid Settings (%@ + %@)";
+"Unpin and hide panel (%@ + %@ / double-tap %@)" = "Unpin and hide panel (%@ + %@ / double-tap %@)";
+"Pin panel on screen (%@)" = "Pin panel on screen (%@)";

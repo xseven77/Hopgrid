@@ -7,9 +7,9 @@ struct LauncherCategory: Equatable, Identifiable {
     let id: String
     let title: String
 
-    static let all = LauncherCategory(id: "all", title: "全部")
-    static let apps = LauncherCategory(id: "apps", title: "应用程序")
-    static let files = LauncherCategory(id: "files", title: "本地文件")
+    static let all = LauncherCategory(id: "all", title: "All")
+    static let apps = LauncherCategory(id: "apps", title: "Apps")
+    static let files = LauncherCategory(id: "files", title: "Local files")
 
     static let builtIn: [LauncherCategory] = [.all, .apps, .files]
 }

@@ -193,8 +193,9 @@ final class WindowDiscovery {
         let frontmostPID = NSWorkspace.shared.frontmostApplication?.processIdentifier
 
         groups.sort { lhs, rhs in
-            if lhs.pid == frontmostPID { return true }
-            if rhs.pid == frontmostPID { return false }
+            let lFront = lhs.pid == frontmostPID
+            let rFront = rhs.pid == frontmostPID
+            if lFront != rFront { return lFront }
 
             let lIdx = mruSnapshot.firstIndex(of: lhs.pid) ?? Int.max
             let rIdx = mruSnapshot.firstIndex(of: rhs.pid) ?? Int.max
@@ -309,6 +310,7 @@ final class WindowDiscovery {
     }
 
     func quit(app: AppGroup) {
+        guard app.pid != getpid() else { return }
         _ = app.runningApp.terminate()
     }
 

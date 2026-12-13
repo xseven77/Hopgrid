@@ -231,3 +231,30 @@
 "pro.draw" = "绘制流程图和架构图";
 "pro.count" = "%d 项权益";
 "pro.download.hint" = "在发布页选择 Hopgrid-Pro 安装包";
+
+// Core UI & updates
+"Window switcher for macOS 14 and later" = "适用于 macOS 14 及更高版本的窗口切换器";
+"All" = "全部";
+"Apps" = "应用程序";
+"Local files" = "本地文件";
+"Indexed %d apps · %d files" = "已索引 %d 款软件 · %d 个文件";
+"%d results" = "%d 项结果";
+"No apps or files matching \"%@\"" = "没有匹配「%@」的软件或文件";
+"Conflicts with \"%@\". Choose another shortcut." = "与「%@」冲突，请先修改或选择其他按键";
+"Failed to update launch at login: %@" = "设置开机自启失败：%@";
+"Hold %@ or press this key while pinned to switch windows" = "按住 %@ 或固定态下直接按此键切换窗口";
+"Double-tap %@ to pin/unpin panel" = "双击 %@ 打开 / 收起固定面板";
+"New v%@" = "新版本 v%@";
+"Downloading %d%%" = "下载进度 %d%%";
+"v%@ release notes" = "v%@ 更新说明";
+"Last checked %@; check again anytime" = "上次检查于 %@，可再次检查";
+"Up to date (checked %@)" = "已是最新版本（%@ 检查）";
+"Version v%@ is available to download" = "发现新版本 v%@，可直接下载更新";
+"Downloading v%@… %d%%" = "正在下载 v%@… %d%%";
+"Downloading installer… %d%%" = "正在下载安装包… %d%%";
+"Check failed: %@" = "检查失败：%@";
+"GitHub returned an error (HTTP %d). Try again later." = "GitHub 返回错误（HTTP %d），请稍后重试";
+"%d windows" = "%d 个窗口";
+"Open Hopgrid Settings (%@ + %@)" = "打开 Hopgrid 设置 (%@ + %@)";
+"Unpin and hide panel (%@ + %@ / double-tap %@)" = "取消固定并收起面板 (%@ + %@ / 双击 %@)";
+"Pin panel on screen (%@)" = "将面板固定停留在屏幕上 (%@)";

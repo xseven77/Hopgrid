@@ -344,7 +344,8 @@ final class SwitcherPanelController {
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
             Task { @MainActor in
-                self?.panel.orderOut(nil)
+                guard let self, !self.store.isVisible else { return }
+                self.panel.orderOut(nil)
             }
         })
     }

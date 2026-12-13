@@ -64,27 +64,27 @@ final class AppUpdateController: ObservableObject {
         switch phase {
         case .idle:
             if let lastCheckedAt {
-                return "上次检查于 \(Self.timeFormatter.string(from: lastCheckedAt))，可再次检查"
+                return HopgridStrings.format("Last checked %@; check again anytime", Self.timeFormatter.string(from: lastCheckedAt))
             }
             return HopgridStrings.text("Download updates from GitHub Releases.")
         case .checking:
             return HopgridStrings.text("Connecting to GitHub Releases…")
         case .upToDate:
             if let lastCheckedAt {
-                return "已是最新版本（\(Self.timeFormatter.string(from: lastCheckedAt)) 检查）"
+                return HopgridStrings.format("Up to date (checked %@)", Self.timeFormatter.string(from: lastCheckedAt))
             }
             return HopgridStrings.text("Up to date")
         case .available:
             if let latestRelease {
-                return "发现新版本 v\(latestRelease.version)，可直接下载更新"
+                return HopgridStrings.format("Version v%@ is available to download", latestRelease.version)
             }
             return HopgridStrings.text("An update is available to download")
         case .downloading:
             let percent = Int((downloadProgress * 100).rounded())
             if let latestRelease {
-                return "正在下载 v\(latestRelease.version)… \(percent)%"
+                return HopgridStrings.format("Downloading v%@… %d%%", latestRelease.version, percent)
             }
-            return "正在下载安装包… \(percent)%"
+            return HopgridStrings.format("Downloading installer… %d%%", percent)
         case .installing:
             return HopgridStrings.text("Installing update…")
         case .failed(let message):
@@ -172,9 +172,9 @@ final class AppUpdateController: ObservableObject {
 
     private static func checkFailureMessage(for error: Error) -> String {
         if let updateError = error as? AppUpdateError, let detail = updateError.errorDescription {
-            return "检查失败：\(detail)"
+            return HopgridStrings.format("Check failed: %@", detail)
         }
-        return "检查失败：\(error.localizedDescription)"
+        return HopgridStrings.format("Check failed: %@", error.localizedDescription)
     }
 
 
@@ -268,7 +268,7 @@ enum AppUpdateError: LocalizedError {
         case .noPublishedRelease:
             return HopgridStrings.text("No release available")
         case .httpStatus(let code):
-            return "GitHub 返回错误（HTTP \(code)），请稍后重试"
+            return HopgridStrings.format("GitHub returned an error (HTTP %d). Try again later.", code)
         case .unknownEdition:
             return HopgridStrings.text("Cannot identify the installed edition.")
         case .invalidRelease:
