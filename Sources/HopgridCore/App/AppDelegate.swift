@@ -4,6 +4,8 @@ import Foundation
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
+    private var updateMenuItem: NSMenuItem?
+    private var updateMenuSeparator: NSMenuItem?
     private var openMenuItem: NSMenuItem?
     private var launcherMenuItem: NSMenuItem?
     private var settingsMenuItem: NSMenuItem?
@@ -141,10 +143,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             finishStartup()
         }
 
-        // Silent background check for newer GitHub Releases shortly after launch
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-            AppUpdateController.shared.checkForUpdates(silent: true)
+        AppUpdateController.shared.onUpdateAvailabilityChanged = { [weak self] in
+            self?.refreshUpdateMenuItem()
         }
+        AppUpdateController.shared.startBackgroundUpdateChecks()
     }
 
     private func finishStartup() {
@@ -331,6 +333,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let menu = NSMenu()
 
+        let updateItem = NSMenuItem(title: "", action: #selector(downloadAvailableUpdate), keyEquivalent: "")
+        updateItem.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)
+        updateItem.target = self
+        updateItem.isHidden = true
+        menu.addItem(updateItem)
+        self.updateMenuItem = updateItem
+
+        let updateSep = NSMenuItem.separator()
+        updateSep.isHidden = true
+        menu.addItem(updateSep)
+        self.updateMenuSeparator = updateSep
+
         let openItem = NSMenuItem(title: HopgridStrings.text("menu.switcher"), action: #selector(showSwitcherForTest), keyEquivalent: "\t")
         openItem.keyEquivalentModifierMask = [.option]
         openItem.image = NSImage(systemSymbolName: "macwindow.on.rectangle", accessibilityDescription: nil)
@@ -385,6 +399,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.menu = menu
         statusItem = item
         updateStatusItemShortcutDisplay(AppSettings.shared.hotkeyBindings)
+        refreshUpdateMenuItem()
+    }
+
+    private func refreshUpdateMenuItem() {
+        let updater = AppUpdateController.shared
+        if updater.phase == .available, let release = updater.latestRelease {
+            updateMenuItem?.title = HopgridStrings.format("Update available: v%@", release.version)
+            updateMenuItem?.isHidden = false
+            updateMenuSeparator?.isHidden = false
+        } else {
+            updateMenuItem?.isHidden = true
+            updateMenuSeparator?.isHidden = true
+        }
+    }
+
+    @objc private func downloadAvailableUpdate() {
+        AppUpdateController.shared.downloadAndInstall()
     }
 
     private func updateStatusItemShortcutDisplay(_ bindings: HotkeyBindings) {
@@ -421,6 +452,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsMenuItem?.title = HopgridStrings.text("menu.settings")
         benefitsMenuItem?.title = HopgridStrings.text("sidebar.benefits")
         quitMenuItem?.title = HopgridStrings.text("menu.quit")
+        refreshUpdateMenuItem()
         launcherStore.refreshResults()
         store.objectWillChange.send()
     }

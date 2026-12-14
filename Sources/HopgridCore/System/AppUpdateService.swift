@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 
 enum AppUpdatePhase: Equatable {
     case idle
@@ -42,6 +43,108 @@ final class AppUpdateController: ObservableObject {
     @Published private(set) var latestRelease: AppReleaseInfo?
     @Published private(set) var downloadProgress: Double = 0
     @Published private(set) var lastCheckedAt: Date?
+
+    var onUpdateAvailabilityChanged: (() -> Void)?
+    private var backgroundTimer: Timer?
+    private var updatePromptPanel: NSPanel?
+    private var lastPromptedVersion: String?
+    private static let backgroundCheckInterval: TimeInterval = 12 * 3600
+
+    var hasUnignoredUpdate: Bool {
+        guard phase == .available, let release = latestRelease else { return false }
+        return release.version != AppSettings.shared.ignoredUpdateVersion
+    }
+
+    func startBackgroundUpdateChecks() {
+        scheduleBackgroundTimer()
+        guard AppSettings.shared.autoCheckForUpdates else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { [weak self] in
+            guard let self, AppSettings.shared.autoCheckForUpdates else { return }
+            self.checkForUpdates(silent: true)
+        }
+    }
+
+    func handleAutoCheckSettingChanged(_ enabled: Bool) {
+        scheduleBackgroundTimer()
+        if enabled {
+            checkForUpdates(silent: true)
+        } else {
+            dismissUpdatePrompt()
+        }
+    }
+
+    private func scheduleBackgroundTimer() {
+        backgroundTimer?.invalidate()
+        backgroundTimer = nil
+        guard AppSettings.shared.autoCheckForUpdates, updatesConfigured else { return }
+        backgroundTimer = Timer.scheduledTimer(withTimeInterval: Self.backgroundCheckInterval, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, AppSettings.shared.autoCheckForUpdates else { return }
+                self.checkForUpdates(silent: true)
+            }
+        }
+    }
+
+    func ignoreCurrentUpdate() {
+        if let version = latestRelease?.version {
+            AppSettings.shared.ignoredUpdateVersion = version
+        }
+        dismissUpdatePrompt()
+        objectWillChange.send()
+        onUpdateAvailabilityChanged?()
+    }
+
+    func dismissUpdatePrompt() {
+        updatePromptPanel?.close()
+        updatePromptPanel = nil
+    }
+
+    private func presentUpdatePromptIfNeeded(for release: AppReleaseInfo) {
+        guard AppSettings.shared.autoCheckForUpdates else { return }
+        guard release.version != AppSettings.shared.ignoredUpdateVersion else { return }
+        guard lastPromptedVersion != release.version else { return }
+        lastPromptedVersion = release.version
+
+        dismissUpdatePrompt()
+
+        let panel = NSPanel(
+            contentRect: .zero,
+            styleMask: [.titled, .closable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        panel.title = HopgridStrings.format("Update Available: v%@", release.version)
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.isMovableByWindowBackground = true
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.level = .floating
+        panel.appearance = AppSettings.shared.theme.nsAppearance
+
+        let rootView = UpdateAvailablePromptView(
+            release: release,
+            currentVersion: currentVersion,
+            onDownload: { [weak self] in
+                self?.dismissUpdatePrompt()
+                self?.downloadAndInstall()
+            },
+            onLater: { [weak self] in
+                self?.dismissUpdatePrompt()
+            },
+            onSkip: { [weak self] in
+                self?.ignoreCurrentUpdate()
+            }
+        )
+        let host = NSHostingController(rootView: rootView)
+        host.safeAreaRegions = []
+        panel.contentViewController = host
+        panel.setContentSize(host.view.fittingSize)
+        panel.center()
+        updatePromptPanel = panel
+        NSApp.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
+    }
 
     var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
@@ -146,8 +249,15 @@ final class AppUpdateController: ObservableObject {
 
                 if Self.compareVersions(release.version, self.currentVersion) > 0 {
                     self.phase = .available
-                } else if !silent {
-                    self.phase = .upToDate
+                    self.onUpdateAvailabilityChanged?()
+                    if silent {
+                        self.presentUpdatePromptIfNeeded(for: release)
+                    }
+                } else {
+                    if !silent {
+                        self.phase = .upToDate
+                    }
+                    self.onUpdateAvailabilityChanged?()
                 }
             } catch {
                 if !silent {
@@ -302,5 +412,88 @@ private struct GitHubAssetDTO: Decodable {
         case name
         case size
         case browserDownloadURL = "browser_download_url"
+    }
+}
+
+private struct UpdateAvailablePromptView: View {
+    let release: AppReleaseInfo
+    let currentVersion: String
+    let onDownload: () -> Void
+    let onLater: () -> Void
+    let onSkip: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var trimmedNotes: String {
+        release.releaseNotes.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 52, height: 52)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(HopgridStrings.format("Update Available: v%@", release.version))
+                        .font(.system(size: 16, weight: .bold))
+                    Text(HopgridStrings.format("Current v%@ → New v%@", currentVersion, release.version))
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+
+            if !trimmedNotes.isEmpty {
+                ScrollView(.vertical, showsIndicators: true) {
+                    Text(trimmedNotes)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(10)
+                }
+                .frame(maxHeight: 112)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.primary.opacity(colorScheme == .dark ? 0.06 : 0.045))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.07), lineWidth: 0.8)
+                )
+            }
+
+            HStack(spacing: 8) {
+                Button(HopgridStrings.text("Skip this version"), action: onSkip)
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button(HopgridStrings.text("Later"), action: onLater)
+                    .buttonStyle(.bordered)
+                    .controlSize(.regular)
+                    .keyboardShortcut(.cancelAction)
+
+                Button(HopgridStrings.text("Download Update"), action: onDownload)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(.top, 2)
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 26)
+        .padding(.bottom, 20)
+        .frame(width: 400)
+        .background(
+            colorScheme == .dark
+                ? Color(nsColor: .windowBackgroundColor)
+                : Color(red: 0.965, green: 0.969, blue: 0.978)
+        )
     }
 }

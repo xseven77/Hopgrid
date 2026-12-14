@@ -255,6 +255,8 @@ public final class AppSettings: ObservableObject {
         didSet { onLauncherConfigChanged?() }
     }
     @AppStorage("launcherPosition") var launcherPositionRawValue: String = LauncherPosition.upperMiddle.rawValue
+    @AppStorage("autoCheckForUpdates") public var autoCheckForUpdates: Bool = true
+    @AppStorage("ignoredUpdateVersion") public var ignoredUpdateVersion: String = ""
 
     @Published private(set) var launchAtLoginEnabled: Bool = AppSettings.isLaunchAtLoginRegistered
     @Published private(set) var launchAtLoginErrorMessage: String?

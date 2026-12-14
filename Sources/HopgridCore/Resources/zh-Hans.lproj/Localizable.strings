@@ -260,3 +260,11 @@
 "Pin panel on screen (%@)" = "将面板固定停留在屏幕上 (%@)";
 "Language" = "界面语言";
 "Choose the display language for Hopgrid." = "切换应用显示语言（立即生效，无需重启）";
+"Automatically check for updates" = "自动检查新版本";
+"Silently check for new versions and notify you when an update is ready." = "启动时及后台定期静默检查 GitHub Releases 新版本，并在发现更新时提示";
+"Update Available: v%@" = "发现新版本 v%@";
+"Update available: v%@" = "发现新版本 v%@ — 点击下载";
+"Current v%@ → New v%@" = "当前 v%@ → 最新 v%@";
+"Skip this version" = "忽略此版本";
+"Skip" = "忽略";
+"Later" = "稍后提醒";

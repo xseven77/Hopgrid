@@ -196,6 +196,9 @@ struct SettingsView: View {
     private var detailCanvas: some View {
         ScrollView(.vertical, showsIndicators: true) {
             VStack(alignment: .leading, spacing: 22) {
+                if updater.hasUnignoredUpdate, let release = updater.latestRelease {
+                    updateAvailableBanner(release: release)
+                }
                 switch navState.selectedTab {
                 case .extensionPage:
                     HopgridApplication.settingsPage?.makeSettingsPage()
@@ -393,16 +396,77 @@ struct SettingsView: View {
             }
 
             sectionBlock(title: HopgridStrings.text("Preferences")) {
-                toggleRow(
-                    title: HopgridStrings.text("Launch at login"),
-                    subtitle: settings.launchAtLoginErrorMessage ?? HopgridStrings.text("Add Hopgrid to macOS login items."),
-                    isOn: Binding(
-                        get: { settings.launchAtLoginEnabled },
-                        set: { settings.setLaunchAtLogin($0) }
+                VStack(spacing: 0) {
+                    toggleRow(
+                        title: HopgridStrings.text("Launch at login"),
+                        subtitle: settings.launchAtLoginErrorMessage ?? HopgridStrings.text("Add Hopgrid to macOS login items."),
+                        isOn: Binding(
+                            get: { settings.launchAtLoginEnabled },
+                            set: { settings.setLaunchAtLogin($0) }
+                        )
                     )
-                )
+                    cardDivider
+                    toggleRow(
+                        title: HopgridStrings.text("Automatically check for updates"),
+                        subtitle: HopgridStrings.text("Silently check for new versions and notify you when an update is ready."),
+                        isOn: Binding(
+                            get: { settings.autoCheckForUpdates },
+                            set: { enabled in
+                                settings.autoCheckForUpdates = enabled
+                                AppUpdateController.shared.handleAutoCheckSettingChanged(enabled)
+                            }
+                        )
+                    )
+                }
             }
         }
+    }
+
+    private func updateAvailableBanner(release: AppReleaseInfo) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Color.accentColor)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(HopgridStrings.format("Update Available: v%@", release.version))
+                    .font(.system(size: 13, weight: .semibold))
+                Text(HopgridStrings.format("Current v%@ → New v%@", updater.currentVersion, release.version))
+                    .font(.system(size: 11.5, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: 8)
+
+            Button(HopgridStrings.text("Skip")) {
+                updater.ignoreCurrentUpdate()
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+
+            Button {
+                updater.downloadAndInstall()
+            } label: {
+                Text(HopgridStrings.text("Download Update"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5.5)
+                    .background(Color.accentColor, in: Capsule())
+            }
+            .buttonStyle(.pointerPlain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.14 : 0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.accentColor.opacity(colorScheme == .dark ? 0.30 : 0.22), lineWidth: 1)
+        )
     }
 
     // MARK: - Page 1.5: Launcher

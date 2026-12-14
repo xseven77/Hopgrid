@@ -260,3 +260,11 @@
 "Pin panel on screen (%@)" = "Pin panel on screen (%@)";
 "Language" = "Language";
 "Choose the display language for Hopgrid." = "Choose the display language for Hopgrid (applies immediately).";
+"Automatically check for updates" = "Automatically check for updates";
+"Silently check for new versions and notify you when an update is ready." = "Silently check GitHub Releases for new versions and notify you when available.";
+"Update Available: v%@" = "Update Available: v%@";
+"Update available: v%@" = "Update available: v%@ — Download";
+"Current v%@ → New v%@" = "Current v%@ → New v%@";
+"Skip this version" = "Skip this version";
+"Skip" = "Skip";
+"Later" = "Later";
