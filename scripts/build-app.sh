@@ -39,14 +39,14 @@ if [[ -n "${HOPGRID_INFO_PLIST_ADDITIONS:-}" ]]; then
     plutil -lint "$HOPGRID_INFO_PLIST_ADDITIONS" >/dev/null
     /usr/libexec/PlistBuddy -c "Merge $HOPGRID_INFO_PLIST_ADDITIONS" "$plist"
 fi
-cp "$core/Resources/AppIcon.icns" "$app/Contents/Resources/"
+install -m 644 "$core/Resources/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
 shopt -s nullglob
 for lproj in "$core"/Resources/*.lproj; do
     cp -R "$lproj" "$app/Contents/Resources/"
 done
 shopt -u nullglob
 if [[ -n "${HOPGRID_EXTRA_RESOURCES_DIR:-}" ]]; then
-    cp -R "$HOPGRID_EXTRA_RESOURCES_DIR"/. "$app/Contents/Resources/"
+    cp -Rf "$HOPGRID_EXTRA_RESOURCES_DIR"/. "$app/Contents/Resources/"
 fi
 for bundle in "$bin"/*.bundle; do
     [[ -d "$bundle" ]] || continue
