@@ -1891,19 +1891,18 @@ private struct LauncherPositionControl: View {
                         selection = option
                     }
                 } label: {
-                    Text(option.label)
+                    Text(option.shortLabel)
                         .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
                         .foregroundStyle(isSelected ? .primary : .secondary)
                         .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .padding(.horizontal, 9)
-                        .frame(minWidth: 40, minHeight: 26, maxHeight: 26)
+                        .frame(width: 40, height: 26)
                         .background {
                             SegmentedPillThumb(isSelected: isSelected, id: "launcherPosThumb", namespace: thumbNamespace, colorScheme: colorScheme)
                         }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.pointerPlain)
+                .help(option.label)
             }
         }
         .padding(3)

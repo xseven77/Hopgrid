@@ -46,6 +46,19 @@ enum LauncherPosition: String, CaseIterable, Identifiable {
         }
     }
 
+    var shortLabel: String {
+        if HopgridStrings.isChinese {
+            return label
+        }
+        switch self {
+        case .top: return "T"
+        case .upperMiddle: return "UM"
+        case .center: return "C"
+        case .lowerMiddle: return "LM"
+        case .bottom: return "B"
+        }
+    }
+
     var isBottomUpLayout: Bool {
         self == .lowerMiddle || self == .bottom
     }
