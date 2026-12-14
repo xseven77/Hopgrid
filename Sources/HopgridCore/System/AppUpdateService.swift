@@ -43,12 +43,6 @@ final class AppUpdateController: ObservableObject {
     @Published private(set) var downloadProgress: Double = 0
     @Published private(set) var lastCheckedAt: Date?
 
-    private static let timeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter
-    }()
-
     var currentVersion: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
     }
@@ -64,14 +58,14 @@ final class AppUpdateController: ObservableObject {
         switch phase {
         case .idle:
             if let lastCheckedAt {
-                return HopgridStrings.format("Last checked %@; check again anytime", Self.timeFormatter.string(from: lastCheckedAt))
+                return HopgridStrings.format("Last checked %@; check again anytime", HopgridStrings.formatShortTime(lastCheckedAt))
             }
             return HopgridStrings.text("Download updates from GitHub Releases.")
         case .checking:
             return HopgridStrings.text("Connecting to GitHub Releases…")
         case .upToDate:
             if let lastCheckedAt {
-                return HopgridStrings.format("Up to date (checked %@)", Self.timeFormatter.string(from: lastCheckedAt))
+                return HopgridStrings.format("Up to date (checked %@)", HopgridStrings.formatShortTime(lastCheckedAt))
             }
             return HopgridStrings.text("Up to date")
         case .available:

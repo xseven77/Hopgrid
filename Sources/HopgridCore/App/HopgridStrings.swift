@@ -56,6 +56,26 @@ public enum HopgridStrings {
         effectiveLanguageCode.hasPrefix("zh")
     }
 
+    public static var locale: Locale {
+        Locale(identifier: isChinese ? "zh_Hans_CN" : "en_US")
+    }
+
+    public static func formatDateTime(
+        _ date: Date,
+        dateStyle: DateFormatter.Style = .medium,
+        timeStyle: DateFormatter.Style = .short
+    ) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.dateStyle = dateStyle
+        formatter.timeStyle = timeStyle
+        return formatter.string(from: date)
+    }
+
+    public static func formatShortTime(_ date: Date) -> String {
+        formatDateTime(date, dateStyle: .none, timeStyle: .short)
+    }
+
     public static func localizedBundle(in baseBundle: Bundle) -> Bundle {
         let code = effectiveLanguageCode
         if let path = baseBundle.path(forResource: code, ofType: "lproj"),

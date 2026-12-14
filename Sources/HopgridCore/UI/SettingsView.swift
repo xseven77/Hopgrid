@@ -1609,6 +1609,26 @@ public struct OverlayScrollerConfigurator: NSViewRepresentable {
     }
 }
 
+// MARK: - Shared Pill Segmented Thumb
+
+private struct SegmentedPillThumb: View {
+    let isSelected: Bool
+    let id: String
+    let namespace: Namespace.ID
+    let colorScheme: ColorScheme
+
+    var body: some View {
+        if isSelected {
+            let fillColor: Color = colorScheme == .dark ? Color.white.opacity(0.18) : Color.white
+            let shadowColor: Color = Color.black.opacity(colorScheme == .dark ? 0.28 : 0.10)
+            Capsule()
+                .fill(fillColor)
+                .shadow(color: shadowColor, radius: 3, y: 1)
+                .matchedGeometryEffect(id: id, in: namespace)
+        }
+    }
+}
+
 // MARK: - Pill-Shaped 3-Way Panel Position Control (Top / Center / Bottom)
 
 private struct PanelPositionControl: View {
@@ -1625,24 +1645,21 @@ private struct PanelPositionControl: View {
                         selection = option
                     }
                 } label: {
-                    ZStack {
-                        if isSelected {
-                            Capsule()
-                                .fill(colorScheme == .dark ? Color.white.opacity(0.18) : Color.white)
-                                .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.10), radius: 3, y: 1)
-                                .matchedGeometryEffect(id: "panelPositionThumb", in: thumbNamespace)
-                        }
-
-                        HStack(spacing: 4) {
-                            Image(systemName: option.symbolName)
-                                .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
-                                .foregroundStyle(isSelected ? .primary : .secondary)
-                            Text(option.label)
-                                .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
-                                .foregroundStyle(isSelected ? .primary : .secondary)
-                        }
+                    HStack(spacing: 4) {
+                        Image(systemName: option.symbolName)
+                            .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                        Text(option.label)
+                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
-                    .frame(width: 60, height: 26)
+                    .padding(.horizontal, 10)
+                    .frame(minWidth: 58, minHeight: 26, maxHeight: 26)
+                    .background {
+                        SegmentedPillThumb(isSelected: isSelected, id: "panelPositionThumb", namespace: thumbNamespace, colorScheme: colorScheme)
+                    }
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.pointerPlain)
@@ -1676,24 +1693,21 @@ private struct WindowStyleControl: View {
                         selection = option
                     }
                 } label: {
-                    ZStack {
-                        if isSelected {
-                            Capsule()
-                                .fill(colorScheme == .dark ? Color.white.opacity(0.18) : Color.white)
-                                .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.10), radius: 3, y: 1)
-                                .matchedGeometryEffect(id: "windowStyleThumb", in: thumbNamespace)
-                        }
-
-                        HStack(spacing: 5) {
-                            Image(systemName: option.symbolName)
-                                .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
-                                .foregroundStyle(isSelected ? .primary : .secondary)
-                            Text(option.label)
-                                .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
-                                .foregroundStyle(isSelected ? .primary : .secondary)
-                        }
+                    HStack(spacing: 5) {
+                        Image(systemName: option.symbolName)
+                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                        Text(option.label)
+                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
-                    .frame(width: 82, height: 26)
+                    .padding(.horizontal, 10)
+                    .frame(minWidth: 82, minHeight: 26, maxHeight: 26)
+                    .background {
+                        SegmentedPillThumb(isSelected: isSelected, id: "windowStyleThumb", namespace: thumbNamespace, colorScheme: colorScheme)
+                    }
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.pointerPlain)
@@ -1727,24 +1741,21 @@ private struct StatusBarIconStyleControl: View {
                         selection = option
                     }
                 } label: {
-                    ZStack {
-                        if isSelected {
-                            Capsule()
-                                .fill(colorScheme == .dark ? Color.white.opacity(0.18) : Color.white)
-                                .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.10), radius: 3, y: 1)
-                                .matchedGeometryEffect(id: "iconStyleThumb", in: thumbNamespace)
-                        }
-
-                        HStack(spacing: 5) {
-                            Image(nsImage: option.makeImage(pointSize: 15))
-                                .renderingMode(.template)
-                                .foregroundStyle(isSelected ? .primary : .secondary)
-                            Text(option.label)
-                                .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
-                                .foregroundStyle(isSelected ? .primary : .secondary)
-                        }
+                    HStack(spacing: 5) {
+                        Image(nsImage: option.makeImage(pointSize: 15))
+                            .renderingMode(.template)
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                        Text(option.label)
+                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
-                    .frame(width: 68, height: 26)
+                    .padding(.horizontal, 10)
+                    .frame(minWidth: 68, minHeight: 26, maxHeight: 26)
+                    .background {
+                        SegmentedPillThumb(isSelected: isSelected, id: "iconStyleThumb", namespace: thumbNamespace, colorScheme: colorScheme)
+                    }
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.pointerPlain)
@@ -1826,21 +1837,17 @@ private struct LanguageSegmentedControl: View {
                         selection = option
                     }
                 } label: {
-                    ZStack {
-                        if isSelected {
-                            Capsule()
-                                .fill(colorScheme == .dark ? Color.white.opacity(0.18) : Color.white)
-                                .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.10), radius: 3, y: 1)
-                                .matchedGeometryEffect(id: "languageThumb", in: thumbNamespace)
+                    Text(option.label)
+                        .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 10)
+                        .frame(minWidth: 64, minHeight: 26, maxHeight: 26)
+                        .background {
+                            SegmentedPillThumb(isSelected: isSelected, id: "languageThumb", namespace: thumbNamespace, colorScheme: colorScheme)
                         }
-
-                        Text(option.label)
-                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
-                            .foregroundStyle(isSelected ? .primary : .secondary)
-                            .lineLimit(1)
-                    }
-                    .frame(width: 68, height: 26)
-                    .contentShape(Capsule())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.pointerPlain)
             }
@@ -1884,19 +1891,17 @@ private struct LauncherPositionControl: View {
                         selection = option
                     }
                 } label: {
-                    ZStack {
-                        if isSelected {
-                            Capsule()
-                                .fill(colorScheme == .dark ? Color.white.opacity(0.18) : Color.white)
-                                .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.10), radius: 3, y: 1)
-                                .matchedGeometryEffect(id: "launcherPosThumb", in: thumbNamespace)
+                    Text(option.label)
+                        .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 9)
+                        .frame(minWidth: 40, minHeight: 26, maxHeight: 26)
+                        .background {
+                            SegmentedPillThumb(isSelected: isSelected, id: "launcherPosThumb", namespace: thumbNamespace, colorScheme: colorScheme)
                         }
-                        Text(option.label)
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(isSelected ? .primary : .secondary)
-                    }
-                    .frame(width: 40, height: 26)
-                    .contentShape(Capsule())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.pointerPlain)
             }
