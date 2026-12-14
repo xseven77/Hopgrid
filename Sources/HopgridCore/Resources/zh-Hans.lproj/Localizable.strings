@@ -258,3 +258,5 @@
 "Open Hopgrid Settings (%@ + %@)" = "打开 Hopgrid 设置 (%@ + %@)";
 "Unpin and hide panel (%@ + %@ / double-tap %@)" = "取消固定并收起面板 (%@ + %@ / 双击 %@)";
 "Pin panel on screen (%@)" = "将面板固定停留在屏幕上 (%@)";
+"Language" = "界面语言";
+"Choose the display language for Hopgrid." = "切换应用显示语言（立即生效，无需重启）";

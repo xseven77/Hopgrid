@@ -121,9 +121,13 @@ public struct ProBenefitsCompactListView: View {
     private let catalog: ProBenefitsCatalog
     private let maxHeight: CGFloat
 
+    @ObservedObject private var settings = AppSettings.shared
     @Environment(\.colorScheme) private var scheme
     private var dark: Bool { scheme == .dark }
-    private var chinese: Bool { HopgridStrings.bundle.preferredLocalizations.first?.hasPrefix("zh") == true }
+    private var chinese: Bool {
+        _ = settings.languageRevision
+        return HopgridStrings.isChinese
+    }
 
     public init(catalog: ProBenefitsCatalog = .shared, maxHeight: CGFloat = 300) {
         self.catalog = catalog
@@ -210,9 +214,13 @@ public struct ProShowcase: View {
         self.actions = AnyView(actions())
     }
 
+    @ObservedObject private var settings = AppSettings.shared
     @Environment(\.colorScheme) private var scheme
     private var dark: Bool { scheme == .dark }
-    private var chinese: Bool { HopgridStrings.bundle.preferredLocalizations.first?.hasPrefix("zh") == true }
+    private var chinese: Bool {
+        _ = settings.languageRevision
+        return HopgridStrings.isChinese
+    }
     private let catalog = ProBenefitsCatalog.shared
     private let text = HopgridStrings.text
     private let download = URL(string: "https://github.com/xseven77/Hopgrid/releases/latest")!

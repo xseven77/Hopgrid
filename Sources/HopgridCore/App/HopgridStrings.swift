@@ -1,6 +1,28 @@
 import Foundation
 
+public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
+    case system
+    case zhHans = "zh-Hans"
+    case en = "en"
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .system: return HopgridStrings.text("System")
+        case .zhHans: return "简体中文"
+        case .en: return "English"
+        }
+    }
+}
+
+public extension Notification.Name {
+    static let hopgridLanguageDidChange = Notification.Name("hopgridLanguageDidChange")
+}
+
 public enum HopgridStrings {
+    static let languageDefaultsKey = "appLanguage"
+
     public static var appName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Hopgrid"
     }
@@ -11,11 +33,56 @@ public enum HopgridStrings {
         return Bundle.module
     }()
 
+    public static var currentLanguage: AppLanguage {
+        let raw = UserDefaults.standard.string(forKey: languageDefaultsKey) ?? AppLanguage.system.rawValue
+        return AppLanguage(rawValue: raw) ?? .system
+    }
+
+    public static var effectiveLanguageCode: String {
+        switch currentLanguage {
+        case .zhHans:
+            return "zh-Hans"
+        case .en:
+            return "en"
+        case .system:
+            if let preferred = Locale.preferredLanguages.first, preferred.hasPrefix("zh") {
+                return "zh-Hans"
+            }
+            return "en"
+        }
+    }
+
+    public static var isChinese: Bool {
+        effectiveLanguageCode.hasPrefix("zh")
+    }
+
+    public static func localizedBundle(in baseBundle: Bundle) -> Bundle {
+        let code = effectiveLanguageCode
+        if let path = baseBundle.path(forResource: code, ofType: "lproj"),
+           let localized = Bundle(path: path) {
+            return localized
+        }
+        if code.hasPrefix("zh"),
+           let path = baseBundle.path(forResource: "zh-Hans", ofType: "lproj"),
+           let localized = Bundle(path: path) {
+            return localized
+        }
+        if let path = baseBundle.path(forResource: "en", ofType: "lproj"),
+           let localized = Bundle(path: path) {
+            return localized
+        }
+        return baseBundle
+    }
+
     public static func text(_ key: String) -> String {
-        bundle.localizedString(forKey: key, value: key, table: nil)
+        localizedBundle(in: bundle).localizedString(forKey: key, value: key, table: nil)
     }
 
     public static func format(_ key: String, _ args: CVarArg...) -> String {
-        String(format: text(key), locale: Locale.current, arguments: args)
+        String(format: text(key), locale: Locale(identifier: effectiveLanguageCode), arguments: args)
+    }
+
+    public static func pick(_ zh: String, _ en: String) -> String {
+        isChinese ? zh : en
     }
 }

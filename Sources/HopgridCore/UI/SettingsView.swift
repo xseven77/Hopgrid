@@ -95,6 +95,7 @@ struct SettingsView: View {
             HopgridHairline(axis: .vertical)
             detailCanvas
         }
+        .id(settings.languageRevision)
         .ignoresSafeArea()
         .frame(minWidth: 760, idealWidth: 820, maxWidth: .infinity, minHeight: 600, idealHeight: 1004, maxHeight: .infinity)
         .onAppear {
@@ -266,6 +267,25 @@ struct SettingsView: View {
                         ThemeSegmentedControl(selection: Binding(
                             get: { settings.theme },
                             set: { settings.theme = $0 }
+                        ))
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+
+                    cardDivider
+
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(HopgridStrings.text("Language"))
+                                .font(.system(size: 13.5, weight: .medium))
+                            Text(HopgridStrings.text("Choose the display language for Hopgrid."))
+                                .font(.system(size: 11.5))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        LanguageSegmentedControl(selection: Binding(
+                            get: { settings.language },
+                            set: { settings.language = $0 }
                         ))
                     }
                     .padding(.horizontal, 16)
@@ -1789,6 +1809,54 @@ private struct ThemeSegmentedControl: View {
     }
 }
 
+
+// MARK: - Pill-Shaped 3-Way Language Control (System / 简体中文 / English)
+
+private struct LanguageSegmentedControl: View {
+    @Binding var selection: AppLanguage
+    @Namespace private var thumbNamespace
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(AppLanguage.allCases) { option in
+                let isSelected = selection == option
+                Button {
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.82)) {
+                        selection = option
+                    }
+                } label: {
+                    ZStack {
+                        if isSelected {
+                            Capsule()
+                                .fill(colorScheme == .dark ? Color.white.opacity(0.18) : Color.white)
+                                .shadow(color: .black.opacity(colorScheme == .dark ? 0.28 : 0.10), radius: 3, y: 1)
+                                .matchedGeometryEffect(id: "languageThumb", in: thumbNamespace)
+                        }
+
+                        Text(option.label)
+                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                            .lineLimit(1)
+                            .padding(.horizontal, 10)
+                    }
+                    .frame(height: 26)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.pointerPlain)
+            }
+        }
+        .padding(3)
+        .background(
+            Capsule()
+                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
+        )
+        .overlay(
+            Capsule()
+                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.06), lineWidth: 0.8)
+        )
+    }
+}
 
 private struct BlacklistAppCandidate: Identifiable {
     var id: String { bundleID }

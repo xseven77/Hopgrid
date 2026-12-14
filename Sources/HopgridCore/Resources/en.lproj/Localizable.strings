@@ -258,3 +258,5 @@
 "Open Hopgrid Settings (%@ + %@)" = "Open Hopgrid Settings (%@ + %@)";
 "Unpin and hide panel (%@ + %@ / double-tap %@)" = "Unpin and hide panel (%@ + %@ / double-tap %@)";
 "Pin panel on screen (%@)" = "Pin panel on screen (%@)";
+"Language" = "Language";
+"Choose the display language for Hopgrid." = "Choose the display language for Hopgrid (applies immediately).";

@@ -229,6 +229,8 @@ public final class AppSettings: ObservableObject {
     @AppStorage("appTheme") var themeRawValue: String = AppTheme.system.rawValue {
         didSet { applyTheme() }
     }
+    @AppStorage("appLanguage") public var languageRawValue: String = AppLanguage.system.rawValue
+    @Published public private(set) var languageRevision: Int = 0
     @AppStorage("statusBarIconStyle") var statusBarIconStyleRawValue: String = StatusBarIconStyle.filled.rawValue
     @AppStorage("windowStyle") var windowStyleRawValue: String = WindowStyle.liquidGlass.rawValue
     @AppStorage("glassIntensity") public var glassIntensity: Double = 0.50
@@ -248,6 +250,7 @@ public final class AppSettings: ObservableObject {
     @Published private(set) var launcherIndexedFolders: [String] = []
 
     var onStatusBarIconStyleChanged: ((StatusBarIconStyle) -> Void)?
+    var onLanguageChanged: (() -> Void)?
     var onPanelPositionChanged: ((PanelPosition) -> Void)?
     var onExcludedAppsChanged: (() -> Void)?
     var onHotkeyBindingsChanged: ((HotkeyBindings) -> Void)?
@@ -465,6 +468,27 @@ public final class AppSettings: ObservableObject {
         set {
             windowStyleRawValue = newValue.rawValue
             objectWillChange.send()
+        }
+    }
+
+    public var language: AppLanguage {
+        get { AppLanguage(rawValue: languageRawValue) ?? .system }
+        set {
+            guard languageRawValue != newValue.rawValue else { return }
+            languageRawValue = newValue.rawValue
+            UserDefaults.standard.set(newValue.rawValue, forKey: HopgridStrings.languageDefaultsKey)
+            switch newValue {
+            case .system:
+                UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+            case .zhHans:
+                UserDefaults.standard.set(["zh-Hans"], forKey: "AppleLanguages")
+            case .en:
+                UserDefaults.standard.set(["en"], forKey: "AppleLanguages")
+            }
+            languageRevision += 1
+            objectWillChange.send()
+            onLanguageChanged?()
+            NotificationCenter.default.post(name: .hopgridLanguageDidChange, object: newValue)
         }
     }
 

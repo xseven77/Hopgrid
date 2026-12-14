@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var openMenuItem: NSMenuItem?
     private var launcherMenuItem: NSMenuItem?
     private var settingsMenuItem: NSMenuItem?
+    private var benefitsMenuItem: NSMenuItem?
+    private var quitMenuItem: NSMenuItem?
     private var permissionTimer: Timer?
 
     private let store = SwitcherStore()
@@ -323,6 +325,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.statusItem?.button?.image = style.makeImage()
         }
 
+        AppSettings.shared.onLanguageChanged = { [weak self] in
+            self?.refreshLocalizedMenus()
+        }
+
         let menu = NSMenu()
 
         let openItem = NSMenuItem(title: HopgridStrings.text("menu.switcher"), action: #selector(showSwitcherForTest), keyEquivalent: "\t")
@@ -351,6 +357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         benefits.image = NSImage(systemSymbolName: "crown", accessibilityDescription: nil)
         benefits.target = self
         menu.addItem(benefits)
+        self.benefitsMenuItem = benefits
 
         menu.addItem(.separator())
 
@@ -358,6 +365,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quitItem.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
         quitItem.target = self
         menu.addItem(quitItem)
+        self.quitMenuItem = quitItem
 
         HopgridApplication.provider?.installControls(in: menu) { [weak self, weak benefits] in
             benefits?.isHidden = HopgridApplication.settingsPage?.showsBenefitsInStatusMenu == false
@@ -404,6 +412,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openSettings() {
         settingsController?.show()
+    }
+
+    private func refreshLocalizedMenus() {
+        setupMainMenu()
+        openMenuItem?.title = HopgridStrings.text("menu.switcher")
+        launcherMenuItem?.title = HopgridStrings.text("menu.search")
+        settingsMenuItem?.title = HopgridStrings.text("menu.settings")
+        benefitsMenuItem?.title = HopgridStrings.text("sidebar.benefits")
+        quitMenuItem?.title = HopgridStrings.text("menu.quit")
+        launcherStore.refreshResults()
+        store.objectWillChange.send()
     }
 
     @objc private func showSwitcherForTest() {
