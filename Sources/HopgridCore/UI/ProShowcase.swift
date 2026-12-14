@@ -247,23 +247,12 @@ public struct ProShowcase: View {
         card {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center, spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 15, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.accentColor.opacity(dark ? 0.28 : 0.16), Color.purple.opacity(dark ? 0.18 : 0.08)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .frame(width: 60, height: 60)
-                        Image(nsImage: NSApp.applicationIconImage)
-                            .resizable()
-                            .interpolation(.high)
-                            .frame(width: 52, height: 52)
-                            .shadow(color: .black.opacity(dark ? 0.32 : 0.12), radius: 6, y: 2)
-                            .accessibilityHidden(true)
-                    }
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 60, height: 60)
+                        .shadow(color: .black.opacity(dark ? 0.30 : 0.12), radius: 6, y: 2)
+                        .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 8) {
