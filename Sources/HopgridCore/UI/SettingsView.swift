@@ -1835,12 +1835,11 @@ private struct LanguageSegmentedControl: View {
                         }
 
                         Text(option.label)
-                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
+                            .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
                             .foregroundStyle(isSelected ? .primary : .secondary)
                             .lineLimit(1)
-                            .padding(.horizontal, 10)
                     }
-                    .frame(height: 26)
+                    .frame(width: 68, height: 26)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.pointerPlain)
