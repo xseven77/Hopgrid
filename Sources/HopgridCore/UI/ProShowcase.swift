@@ -249,13 +249,21 @@ public struct ProShowcase: View {
         }
     }
 
+    private static let proAppIcon: NSImage = {
+        if let url = HopgridStrings.bundle.url(forResource: "ProAppIcon", withExtension: "png"),
+           let image = NSImage(contentsOf: url) {
+            return image
+        }
+        return NSApp.applicationIconImage
+    }()
+
     // MARK: - Hero Card
 
     private var heroCard: some View {
         card {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center, spacing: 14) {
-                    Image(nsImage: NSApp.applicationIconImage)
+                    Image(nsImage: Self.proAppIcon)
                         .resizable()
                         .interpolation(.high)
                         .frame(width: 60, height: 60)
